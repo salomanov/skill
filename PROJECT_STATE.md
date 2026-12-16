@@ -178,6 +178,8 @@
 
 ## 5. История Изменений
 
+- 🛡️ **Чекпоинт** [2026-12-16 17:38:54] (метка: 2026-12-16_17-38-54): pre-v2.5.2: skill anamnesis in doctor -Skills and crystallization hint in record-failure
+
 - 🛡️ **Чекпоинт** [2026-12-16 16:50:17] (метка: 2026-12-16_16-50-17): v2.5.1: skill file-link integrity, SKL-001/SKL-002 gate rules, and install-skill -Migrate
 
 - 🛡️ **Чекпоинт** [2026-12-16 16:45:21] (метка: 2026-12-16_16-45-21): pre-v2.5.1: skill file-link and stale global path checks
