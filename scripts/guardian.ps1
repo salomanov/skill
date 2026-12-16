@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Project Guardian v2.5.1 - Единый интерфейс (фасад) для всех утилит проекта.
+    Project Guardian v2.5.2 - Единый интерфейс (фасад) для всех утилит проекта.
 .DESCRIPTION
     Объединяет управление контрольными точками, диагностику (doctor), проверку безопасности
     (security gate), автотесты, откат, фиксацию сбоев, передачу контекста (handoff),
@@ -79,13 +79,13 @@ $CommandMap = @{
 }
 
 function Show-GuardianHelp {
-    Write-Host "`n🛡️ Project Guardian v2.5.1 CLI (Universal Facade)" -ForegroundColor Cyan
+    Write-Host "`n🛡️ Project Guardian v2.5.2 CLI (Universal Facade)" -ForegroundColor Cyan
     Write-Host "Использование: guardian.ps1 <команда> [параметры...]" -ForegroundColor White
     Write-Host "`nДоступные команды:" -ForegroundColor Yellow
     
     $commands = @(
         [PSCustomObject]@{ Команда = 'checkpoint (cp)'; Описание = 'Чекпоинт кода, релизный билд (-Release), прошивка (-Firmware), авто-коммит (-Push)' },
-        [PSCustomObject]@{ Команда = 'doctor (doc)'; Описание = 'Экспресс-диагностика окружения, Git, памяти и запуск Security Gate' },
+        [PSCustomObject]@{ Команда = 'doctor (doc)'; Описание = 'Экспресс-диагностика окружения, Git, памяти, Security Gate и анамнез скиллов (-Skills, -Harness)' },
         [PSCustomObject]@{ Команда = 'gate (security, sec)'; Описание = 'Исполняемый Security Gate: секреты, синтаксис AST, BOM, инварианты' },
         [PSCustomObject]@{ Команда = 'test (tests)'; Описание = 'Автопоиск и запуск тестовых фреймворков (pytest, npm test, unittest)' },
         [PSCustomObject]@{ Команда = 'probe (prb)'; Описание = 'Зондирование скилла (Harness² Probe) на совместимость с Windows и безопасность' },

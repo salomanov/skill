@@ -36,5 +36,8 @@
   "34": "test_prepare_handoff_api_failure_falls_back_gracefully",
   "35": "test_probe_accepts_valid_file_uri_with_spaces_brackets_and_fragment",
   "36": "test_probe_detects_stale_global_path_in_project_skill",
-  "37": "test_probe_skill_name_finds_project_scoped_skill"
+  "37": "test_probe_skill_name_finds_project_scoped_skill",
+  "38": "test_doctor_skills_anamnesis_classifies_active_archive_and_missing",
+  "39": "test_record_failure_emits_crystallization_hint_at_threshold",
+  "40": "test_record_failure_suppresses_hint_when_local_skill_exists"
 }

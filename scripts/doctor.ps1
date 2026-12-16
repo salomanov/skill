@@ -2,7 +2,10 @@
 param(
     [Parameter(Position=0)]
     [string]$ProjectPath = (Get-Location).Path,
-    [switch]$Harness
+    [switch]$Harness,
+    [switch]$Skills,
+    [string]$GlobalSkillsDir = "",
+    [string]$ArchiveSkillsDir = ""
 )
 
 $ErrorActionPreference = "Continue"
@@ -13,6 +16,8 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 if ($ProjectPath -and $ProjectPath.StartsWith("-")) {
     if ($ProjectPath -eq "-Harness") {
         $Harness = $true
+    } elseif ($ProjectPath -eq "-Skills") {
+        $Skills = $true
     }
     $ProjectPath = (Get-Location).Path
 }
@@ -27,6 +32,153 @@ if ($Harness) {
 
 if ($ProjectPath -and (Test-Path -LiteralPath $ProjectPath)) {
     $ProjectPath = (Resolve-Path -LiteralPath $ProjectPath).Path
+}
+
+function Get-SkillAnamnesis {
+    param(
+        [string]$TargetProject,
+        [string]$GlobalDir,
+        [string]$ArchiveDir
+    )
+
+    if (-not $GlobalDir)  { $GlobalDir  = Join-Path $HOME ".gemini\config\skills" }
+    if (-not $ArchiveDir) { $ArchiveDir = Join-Path $HOME ".gemini\config\skills-archive" }
+    $localSkillsDir = Join-Path $TargetProject ".agents\skills"
+
+    $activeGlobal = @()
+    if (Test-Path -LiteralPath $GlobalDir) {
+        $activeGlobal = @(Get-ChildItem -LiteralPath $GlobalDir -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md") -PathType Leaf } |
+            ForEach-Object { $_.Name })
+    }
+
+    $activeLocal = @()
+    if (Test-Path -LiteralPath $localSkillsDir) {
+        $activeLocal = @(Get-ChildItem -LiteralPath $localSkillsDir -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md") -PathType Leaf } |
+            ForEach-Object { $_.Name })
+    }
+
+    $archived = @()
+    if (Test-Path -LiteralPath $ArchiveDir) {
+        $archived = @(Get-ChildItem -LiteralPath $ArchiveDir -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md") -PathType Leaf } |
+            ForEach-Object { $_.Name })
+    }
+
+    $stackRules = @(
+        @{ Label = 'PlatformIO / Embedded'; Skill = 'arm-cortex-expert';           Markers = @('platformio.ini') },
+        @{ Label = 'Rust';                  Skill = 'rust-pro';                    Markers = @('Cargo.toml') },
+        @{ Label = 'Flutter / Dart';        Skill = 'flutter-expert';              Markers = @('pubspec.yaml') },
+        @{ Label = 'Docker';                Skill = 'docker-expert';               Markers = @('Dockerfile', 'docker-compose.yml', 'docker-compose.yaml') },
+        @{ Label = 'Prisma ORM';            Skill = 'prisma-expert';               Markers = @('prisma\schema.prisma') },
+        @{ Label = 'Supabase';              Skill = 'supabase';                    Markers = @('supabase\config.toml') },
+        @{ Label = 'TypeScript';            Skill = 'typescript-pro';              Markers = @('tsconfig.json') },
+        @{ Label = 'Next.js / React';       Skill = 'react-ui-patterns';           Markers = @('next.config.js', 'next.config.mjs', 'next.config.ts') },
+        @{ Label = 'Node.js';               Skill = 'nodejs-best-practices';       Markers = @('package.json') },
+        @{ Label = 'Python';                Skill = 'python-pro';                  Markers = @('pyproject.toml', 'requirements.txt') },
+        @{ Label = 'pytest';                Skill = 'pytest-skill';                Markers = @('pytest.ini') },
+        @{ Label = 'Android';               Skill = 'android-dev';                 Markers = @('AndroidManifest.xml', 'build.gradle', 'build.gradle.kts') },
+        @{ Label = 'C / C++';               Skill = 'c-pro';                       Markers = @('CMakeLists.txt') }
+    )
+
+    $rootFiles = @(Get-ChildItem -LiteralPath $TargetProject -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    $detected = @()
+    foreach ($rule in $stackRules) {
+        $matched = $false
+        foreach ($m in $rule.Markers) {
+            if (Test-Path -LiteralPath (Join-Path $TargetProject $m)) {
+                $matched = $true
+                break
+            }
+        }
+        if ($matched) {
+            $sk = $rule.Skill
+            $tier = 'missing'
+            $location = ''
+            if ($activeLocal -contains $sk) {
+                $tier = 'active-local'
+                $location = Join-Path $localSkillsDir $sk
+            } elseif ($activeGlobal -contains $sk) {
+                $tier = 'active-global'
+                $location = Join-Path $GlobalDir $sk
+            } elseif ($archived -contains $sk) {
+                $tier = 'archive'
+                $location = Join-Path $ArchiveDir $sk
+            }
+            $detected += [pscustomobject]@{
+                Label    = $rule.Label
+                Skill    = $sk
+                Tier     = $tier
+                Location = $location
+            }
+        }
+    }
+
+    # Проверка .spec (PyInstaller)
+    if (@($rootFiles | Where-Object { $_ -like '*.spec' }).Count -gt 0) {
+        $sk = 'pyinstaller-windows-packager'
+        $tier = if ($activeLocal -contains $sk) { 'active-local' } elseif ($activeGlobal -contains $sk) { 'active-global' } elseif ($archived -contains $sk) { 'archive' } else { 'missing' }
+        $loc = if ($tier -eq 'archive') { Join-Path $ArchiveDir $sk } elseif ($tier -eq 'active-local') { Join-Path $localSkillsDir $sk } else { Join-Path $GlobalDir $sk }
+        $detected += [pscustomobject]@{ Label = 'PyInstaller'; Skill = $sk; Tier = $tier; Location = $loc }
+    }
+
+    # Проверка порога кристаллизации по базе ошибок
+    $incCount = 0
+    $ef1 = Join-Path $TargetProject "docs\ERRORS_AND_FAILURES.md"
+    $ef2 = Join-Path $TargetProject "ERRORS_AND_FAILURES.md"
+    $ef = if (Test-Path -LiteralPath $ef1) { $ef1 } elseif (Test-Path -LiteralPath $ef2) { $ef2 } else { $null }
+    if ($ef) {
+        try {
+            $efText = [System.IO.File]::ReadAllText($ef, [System.Text.Encoding]::UTF8)
+            $incCount = ([regex]::Matches($efText, '### \[Инцидент ')).Count
+        } catch {}
+    }
+
+    return [pscustomobject]@{
+        Detected      = $detected
+        LocalSkills   = $activeLocal
+        IncidentCount = $incCount
+        NeedLocal     = ($incCount -ge 3 -and $activeLocal.Count -eq 0)
+    }
+}
+
+if ($Skills) {
+    Write-Host "`n=== [Project Guardian] Анамнез стека и подбор скиллов (Doctor -Skills) ===" -ForegroundColor Cyan
+    Write-Host "Проект: $ProjectPath`n"
+    $an = Get-SkillAnamnesis -TargetProject $ProjectPath -GlobalDir $GlobalSkillsDir -ArchiveDir $ArchiveSkillsDir
+
+    if ($an.LocalSkills.Count -gt 0) {
+        Write-Host "  [OK]   Проектные скиллы (.agents/skills/) -> $($an.LocalSkills -join ', ')" -ForegroundColor Green
+    } else {
+        Write-Host "  [INFO] Проектные скиллы (.agents/skills/) -> пока отсутствуют" -ForegroundColor Gray
+    }
+
+    if ($an.Detected.Count -eq 0) {
+        Write-Host "  [INFO] Маркеры типовых стеков в корне не обнаружены (зафиксируйте стек в PROJECT_STATE.md)." -ForegroundColor Gray
+    } else {
+        foreach ($d in $an.Detected) {
+            switch ($d.Tier) {
+                'active-local'  { Write-Host "  [OK]   $($d.Label) -> '$($d.Skill)' активен локально (.agents/skills/)" -ForegroundColor Green }
+                'active-global' { Write-Host "  [OK]   $($d.Label) -> '$($d.Skill)' уже активен глобально" -ForegroundColor Green }
+                'archive'       {
+                    Write-Host "  [WARN] $($d.Label) -> '$($d.Skill)' найден в архиве (skills-archive)" -ForegroundColor Yellow
+                    Write-Host "         Подтянуть в проект: guardian.ps1 install -SkillName $($d.Skill) -Migrate -SourceDir `"$($d.Location)`" -ProjectPath `"$ProjectPath`"" -ForegroundColor Gray
+                }
+                'missing'       {
+                    Write-Host "  [INFO] $($d.Label) -> '$($d.Skill)' не установлен локально" -ForegroundColor Cyan
+                    Write-Host "         Установить в проект: guardian.ps1 install -SkillName $($d.Skill) -Project -ProjectPath `"$ProjectPath`" (если нет в каталоге — фиксируйте стек в PROJECT_STATE.md)" -ForegroundColor Gray
+                }
+            }
+        }
+    }
+
+    if ($an.NeedLocal) {
+        Write-Host "`n  [SKILL-HINT] В ERRORS_AND_FAILURES.md уже $($an.IncidentCount) инцидентов, а проектного скилла в .agents/skills/ нет." -ForegroundColor Magenta
+        Write-Host "               Рекомендуется кристаллизовать повторяющиеся правила в .agents/skills/<domain>/SKILL.md" -ForegroundColor Gray
+    }
+    Write-Host ""
+    exit 0
 }
 
 Write-Host "`n=== [Project Guardian] Диагностика Окружения и Проекта (Doctor) ===" -ForegroundColor Cyan
@@ -185,6 +337,19 @@ $subProjects = @(Get-ChildItem -LiteralPath $ProjectPath -Directory -ErrorAction
 })
 if ($subProjects.Count -gt 0) {
     Report-Item "Составной воркспейс" "OK" "Обнаружены подпроекты ($($subProjects.Count)): $($subProjects.Name -join ', ')"
+}
+
+$anamnesis = Get-SkillAnamnesis -TargetProject $ProjectPath -GlobalDir $GlobalSkillsDir -ArchiveDir $ArchiveSkillsDir
+$archMatches = @($anamnesis.Detected | Where-Object { $_.Tier -eq 'archive' })
+$missMatches = @($anamnesis.Detected | Where-Object { $_.Tier -eq 'missing' })
+if ($archMatches.Count -gt 0 -or $missMatches.Count -gt 0 -or $anamnesis.NeedLocal) {
+    $parts = @()
+    if ($archMatches.Count -gt 0) { $parts += "в архиве: $(($archMatches | ForEach-Object { $_.Skill }) -join ', ')" }
+    if ($missMatches.Count -gt 0) { $parts += "не установлены: $(($missMatches | ForEach-Object { $_.Skill }) -join ', ')" }
+    if ($anamnesis.NeedLocal)     { $parts += "$($anamnesis.IncidentCount) сбоев без локального скилла" }
+    Report-Item "Анамнез скиллов" "WARN" (($parts -join '; ') + " (детали: guardian.ps1 doc -Skills)")
+} elseif ($anamnesis.Detected.Count -gt 0 -or $anamnesis.LocalSkills.Count -gt 0) {
+    Report-Item "Анамнез скиллов" "OK" "Стек покрыт активными скиллами (локальных: $($anamnesis.LocalSkills.Count))"
 }
 
 $backupDir = Join-Path $ProjectPath ".backups"

@@ -188,6 +188,24 @@ $entry = "`n---`n`n### [Инцидент $timestamp] $Title`n- **Симптом 
 [System.IO.File]::AppendAllText($errorFile, $entry, [System.Text.Encoding]::UTF8)
 Write-Host "[OK] Инцидент зафиксирован в $errorFile" -ForegroundColor Green
 
+# 2.2. Триггер кристаллизации: при >= 3 сбоях без локального скилла предлагаем вынести правила в .agents/skills/
+try {
+    $allErrText = [System.IO.File]::ReadAllText($errorFile, [System.Text.Encoding]::UTF8)
+    $incidentCount = ([regex]::Matches($allErrText, '### \[Инцидент ')).Count
+    $localSkillsDir = Join-Path $ProjectPath ".agents\skills"
+    $hasLocalSkill = $false
+    if (Test-Path -LiteralPath $localSkillsDir) {
+        $localSkillDirs = @(Get-ChildItem -LiteralPath $localSkillsDir -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md") -PathType Leaf })
+        if ($localSkillDirs.Count -gt 0) { $hasLocalSkill = $true }
+    }
+    if ($incidentCount -ge 3 -and -not $hasLocalSkill) {
+        $projSlug = ((Split-Path $ProjectPath -Leaf).ToLowerInvariant() -replace '[^a-z0-9_-]', '-')
+        Write-Host "`n[SKILL-HINT] В проекте уже зафиксировано $incidentCount инцидентов, а проектного скилла в .agents/skills/ ещё нет." -ForegroundColor Magenta
+        Write-Host "  Рекомендуется кристаллизовать повторяющиеся правила в .agents/skills/$projSlug/SKILL.md или выполнить: guardian.ps1 doc -Skills" -ForegroundColor Gray
+    }
+} catch {}
+
 # 2.5. Автоматическая отправка рекомендации в скилл или целевой проект (если запрошено)
 $addRecScript = Join-Path $PSScriptRoot "add-recommendation.ps1"
 $sourceName = Split-Path $ProjectPath -Leaf

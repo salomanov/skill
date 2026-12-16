@@ -686,6 +686,101 @@ def test_install_skill_migrate_rewrites_paths_and_preserves_bom(tmp_path):
     assert gate.returncode == 0, gate.stdout + gate.stderr
 
 
+# ---------------------------------------------------------------------------
+# Skill Anamnesis (doctor -Skills) & Failure Crystallization (record-failure)
+# ---------------------------------------------------------------------------
+
+def test_doctor_skills_anamnesis_classifies_active_archive_and_missing(tmp_path):
+    """doctor.ps1 -Skills обязан различать активные, архивные (skills-archive) и отсутствующие скиллы."""
+    proj = tmp_path / "anamnesis_proj"
+    proj.mkdir()
+    (proj / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+    (proj / "Cargo.toml").write_text("[package]\nname='demo'\n", encoding="utf-8")
+    (proj / "pubspec.yaml").write_text("name: demo\n", encoding="utf-8")
+
+    global_dir = tmp_path / "global_skills"
+    (global_dir / "python-pro").mkdir(parents=True)
+    (global_dir / "python-pro" / "SKILL.md").write_text("---\nname: python-pro\ndescription: py\n---\n", encoding="utf-8")
+
+    archive_dir = tmp_path / "archive_skills"
+    (archive_dir / "rust-pro").mkdir(parents=True)
+    (archive_dir / "rust-pro" / "SKILL.md").write_text("---\nname: rust-pro\ndescription: rs\n---\n", encoding="utf-8")
+
+    res = run_ps(
+        SCRIPTS / "doctor.ps1",
+        "-ProjectPath", proj,
+        "-Skills",
+        "-GlobalSkillsDir", global_dir,
+        "-ArchiveSkillsDir", archive_dir,
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "python-pro" in res.stdout and "уже активен глобально" in res.stdout
+    assert "rust-pro" in res.stdout and "найден в архиве" in res.stdout and "-Migrate" in res.stdout
+    assert "flutter-expert" in res.stdout and "не установлен локально" in res.stdout and "-Project" in res.stdout
+
+
+def test_record_failure_emits_crystallization_hint_at_threshold(tmp_path):
+    """При >= 3 инцидентах без локального скилла в .agents/skills/ record-failure обязан выдать [SKILL-HINT]."""
+    proj = tmp_path / "fail_hint_proj"
+    docs = proj / "docs"
+    docs.mkdir(parents=True)
+    (docs / "ERRORS_AND_FAILURES.md").write_text(
+        "# Log\n\n### [Инцидент 2026-12-01 10:00:00] First\n\n### [Инцидент 2026-12-02 10:00:00] Second\n",
+        encoding="utf-8",
+    )
+    res = run_ps(
+        SCRIPTS / "record-failure.ps1",
+        "-Title", "Third bug",
+        "-Symptom", "Crash",
+        "-RootCause", "Bad flag",
+        "-Solution", "Fix flag",
+        "-ProjectPath", proj,
+        "-NoCheckpoint",
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "[SKILL-HINT]" in res.stdout
+    assert ".agents/skills/" in res.stdout
+
+
+def test_record_failure_suppresses_hint_when_local_skill_exists(tmp_path):
+    """Если проектный скилл .agents/skills/<name>/SKILL.md уже существует, [SKILL-HINT] не спамит."""
+    proj = tmp_path / "fail_nohint_proj"
+    docs = proj / "docs"
+    docs.mkdir(parents=True)
+    (docs / "ERRORS_AND_FAILURES.md").write_text(
+        "# Log\n\n### [Инцидент 2026-12-01 10:00:00] First\n\n### [Инцидент 2026-12-02 10:00:00] Second\n",
+        encoding="utf-8",
+    )
+    local_skill = proj / ".agents" / "skills" / "domain-ops"
+    local_skill.mkdir(parents=True)
+    (local_skill / "SKILL.md").write_text("---\nname: domain-ops\ndescription: local\n---\n", encoding="utf-8")
+
+    res = run_ps(
+        SCRIPTS / "record-failure.ps1",
+        "-Title", "Third bug",
+        "-Symptom", "Crash",
+        "-RootCause", "Bad flag",
+        "-Solution", "Fix flag",
+        "-ProjectPath", proj,
+        "-NoCheckpoint",
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "[SKILL-HINT]" not in res.stdout
+
+
+def test_prepare_handoff_creates_handoff_doc(tmp_path):
+    """prepare-handoff.ps1 с флагом -NoAutoCreate обязан создавать .agents/HANDOFF.md и выходить с 0."""
+    proj = tmp_path / "handoff_proj"
+    proj.mkdir()
+    (proj / "PROJECT_STATE.md").write_text("- **Версия**: `v1.0`\n## Следующие Шаги\n1. Сделать интеграцию\n", encoding="utf-8")
+    res = run_ps(SCRIPTS / "prepare-handoff.ps1", "-ProjectPath", proj, "-NoAutoCreate")
+    assert res.returncode == 0
+    handoff_file = proj / ".agents" / "HANDOFF.md"
+    assert handoff_file.exists(), "Файл .agents/HANDOFF.md не был создан"
+    text = handoff_file.read_text(encoding="utf-8")
+    assert "Контекст передачи проекта" in text
+
+
 def test_prepare_handoff_creates_handoff_doc(tmp_path):
     """prepare-handoff.ps1 с флагом -NoAutoCreate обязан создавать .agents/HANDOFF.md и выходить с 0."""
     proj = tmp_path / "handoff_proj"

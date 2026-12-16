@@ -3,8 +3,8 @@
 > Данный файл автоматически ведется агентом и служит долговременной памятью проекта.
 > При начале новой сессии агент считывает этот файл в первую очередь.
 
-- **Версия**: `v2.5.1` (Skill Link Integrity, Stale Global Path Guard & Project Skill Migration)
-- **Статус**: Активен, 42/42 Behavioral Tests PASSED, Skills Budget Guard (≤120), Project-Scoped Install & Migration (`-Project`, `-Migrate`), `SKL-001`/`SKL-002` Gate
+- **Версия**: `v2.5.2` (Project Skill Anamnesis & Failure Crystallization Trigger)
+- **Статус**: Активен, 45/45 Behavioral Tests PASSED, Skills Anamnesis (`doctor -Skills`), Failure Crystallization (`record-failure`), `SKL-001`/`SKL-002` Gate
 - **Дата обновления**: 2026-12-16
 
 
@@ -151,6 +151,10 @@
   - В `security-gate.ps1` добавлены правила `SKL-001` и `SKL-002` с поддержкой строгого `.security-gate-allow`.
   - В `install-skill.ps1` добавлен флаг `-Migrate` и автопереписывание внутренних глобальных путей/URI на `.agents/skills/<name>` до Probe Gate с сохранением UTF-8 BOM.
   - Поведенческие тесты `tests/test_guardian.py` расширены до 42/42 PASSED.
+- [x] **v2.5.2**: Project Skill Anamnesis & Failure Crystallization Trigger:
+  - В `doctor.ps1` добавлен режим `-Skills` (детектор стека проекта -> сверка с активными глобальными/проектными скиллами и `~/.gemini/config/skills-archive/` -> готовые команды `-Migrate`/`-Project`) и краткая сводка в обычном `doctor`.
+  - В `record-failure.ps1` добавлен неинтерактивный триггер кристаллизации `[SKILL-HINT]` (при ≥ 3 инцидентах в `ERRORS_AND_FAILURES.md` и отсутствии `.agents/skills/`).
+  - В `SKILL.md` закреплён шаг анамнеза `guardian.ps1 doc -Skills` при старте нового проекта; добавлены автотесты в `tests/test_guardian.py` (45/45 PASSED).
 
 ## 4a. Известные исправления (Regressions — не сломать повторно)
 1. Раздел 8/9 не должен снова разрешать «пароль по умолчанию» — именно эта формулировка легализовала бэкдор.
@@ -177,6 +181,8 @@
 22. В `doctor.ps1` параметры обязаны оформляться с `[CmdletBinding()]` и валидацией `$ProjectPath.StartsWith("-")`, чтобы флаги вроде `-Harness` не затирали путь к проекту по позиционному сопоставлению.
 
 ## 5. История Изменений
+
+- 🛡️ **Чекпоинт** [2026-12-16 17:41:12] (метка: 2026-12-16_17-41-12): v2.5.2: project skill anamnesis (doctor -Skills) and failure crystallization trigger
 
 - 🛡️ **Чекпоинт** [2026-12-16 17:38:54] (метка: 2026-12-16_17-38-54): pre-v2.5.2: skill anamnesis in doctor -Skills and crystallization hint in record-failure
 
