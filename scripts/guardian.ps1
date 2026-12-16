@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Project Guardian v2.4.0 - Единый интерфейс (фасад) для всех утилит проекта.
+    Project Guardian v2.5.0 - Единый интерфейс (фасад) для всех утилит проекта.
 .DESCRIPTION
     Объединяет управление контрольными точками, диагностику (doctor), проверку безопасности
     (security gate), автотесты, откат, фиксацию сбоев, передачу контекста (handoff),
@@ -79,7 +79,7 @@ $CommandMap = @{
 }
 
 function Show-GuardianHelp {
-    Write-Host "`n🛡️ Project Guardian v2.4.0 CLI (Universal Facade)" -ForegroundColor Cyan
+    Write-Host "`n🛡️ Project Guardian v2.5.0 CLI (Universal Facade)" -ForegroundColor Cyan
     Write-Host "Использование: guardian.ps1 <команда> [параметры...]" -ForegroundColor White
     Write-Host "`nДоступные команды:" -ForegroundColor Yellow
     
@@ -97,7 +97,7 @@ function Show-GuardianHelp {
         [PSCustomObject]@{ Команда = 'scratch'; Описание = 'Генерация scratch-скрипта (Python/Bash) с UTF-8 и учетными данными' },
         [PSCustomObject]@{ Команда = 'clean'; Описание = 'Безопасная ротация старых бэкапов с защитой релизов (-DryRun)' },
         [PSCustomObject]@{ Команда = 'env'; Описание = 'Сканирование переменных окружения и сборка .env.example' },
-        [PSCustomObject]@{ Команда = 'install'; Описание = 'Автономная установка/обновление скилла из каталога Agentic Awesome Skills' },
+        [PSCustomObject]@{ Команда = 'install'; Описание = 'Автономная установка/обновление скилла (глобально или локально в проект через -Project)' },
         [PSCustomObject]@{ Команда = 'check-skills'; Описание = 'Мониторинг обновлений и свежих скиллов в апстриме' },
         [PSCustomObject]@{ Команда = 'recommend'; Описание = 'Фиксация рекомендаций во внешнем проекте или профильном скилле (-Skill)' },
         [PSCustomObject]@{ Команда = 'email'; Описание = 'Универсальная отправка файлов или отчётов на email' }

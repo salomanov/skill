@@ -491,6 +491,32 @@ def test_prepare_handoff_creates_handoff_doc(tmp_path):
     assert "Контекст передачи проекта" in text
 
 
+def test_install_skill_project_scope_uses_agents_skills_dir(tmp_path):
+    """install-skill.ps1 -Project обязан резолвить путь в <Project>/.agents/skills/<SkillName>."""
+    proj = tmp_path / "scoped_proj"
+    skill_dir = proj / ".agents" / "skills" / "demo-local-skill"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text("---\nname: demo-local-skill\ndescription: test\n---\n# Demo\n", encoding="utf-8")
+
+    res = run_ps(SCRIPTS / "install-skill.ps1", "-SkillName", "demo-local-skill", "-Project", "-ProjectPath", proj)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "Project (.agents/skills)" in res.stdout
+    assert "уже установлен локально" in res.stdout
+
+
+def test_harness_checks_all_scripts_in_scripts_dir(tmp_path):
+    """audit-harness.ps1 обязан проверять AST всех скриптов в scripts/, а не только базовую семерку."""
+    proj = make_project(tmp_path)
+    (proj / "PROJECT_STATE.md").write_text("- **Версия**: `v2.5.0`\n", encoding="utf-8")
+    scripts = proj / "scripts"
+    scripts.mkdir()
+    (scripts / "extra-tool.ps1").write_bytes(b"\xef\xbb\xbf" + "function Broken { if ($true) {\n".encode("utf-8"))
+
+    res = run_ps(SCRIPTS / "audit-harness.ps1", "-ProjectPath", proj)
+    assert res.returncode != 0
+    assert "extra-tool.ps1" in res.stdout
+
+
 def test_prepare_handoff_creates_handoff_doc(tmp_path):
     """prepare-handoff.ps1 с флагом -NoAutoCreate обязан создавать .agents/HANDOFF.md и выходить с 0."""
     proj = tmp_path / "handoff_proj"

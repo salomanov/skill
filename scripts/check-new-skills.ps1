@@ -72,36 +72,63 @@ foreach ($rel in $selectedReleases) {
         continue
     }
 
+    $nonSkillSlugs = @(
+        'utf-8', 'read-only', 'real-time', 'pay-per-call', 'bare-metal', 'time-zone',
+        'open-source', 'end-to-end', 'post-quantum', 'duplicate-key', 'mixed-schema',
+        'cross-platform', 'two-factor', 'zero-downtime', 'short-form', 'three-session',
+        'non-empty', 'inbox-to-crm', 'stated-pay', 'cache-age', 'partial-update',
+        'long-running', 'high-level', 'low-level', 'built-in', 'in-memory', 'on-demand',
+        'ai-crawler', 'risk-based', 'literature-review', 'openai-compatible', 'split-screen',
+        'opt-in', 'opt-out', 'co-located', 're-run', 'pre-commit', 'post-install'
+    )
+
     foreach ($item in $rel.NewSkills) {
-        # Извлечение имени скилла (обычно в обратных кавычках `skill-name`)
-        $skillName = ""
-        if ($item -match '`([^`]+)`') {
-            $skillName = $matches[1]
+        # 1. Извлечение всех имен в обратных кавычках `skill-name`
+        $skillNames = @()
+        foreach ($m in [regex]::Matches($item, '`([a-z0-9][a-z0-9_-]{1,60})`')) {
+            $cand = $m.Groups[1].Value
+            if ($skillNames -notcontains $cand) { $skillNames += $cand }
+        }
+        # 2. Фолбэк для нового прозаического формата CHANGELOG.md (без обратных кавычек и без URL)
+        if ($skillNames.Count -eq 0) {
+            $itemNoUrls = [regex]::Replace($item, 'https?://\S+', '')
+            foreach ($m in [regex]::Matches($itemNoUrls, '\b([a-z][a-z0-9]+-[a-z0-9]+(?:-[a-z0-9]+)*)\b')) {
+                $cand = $m.Groups[1].Value
+                if (($nonSkillSlugs -notcontains $cand) -and ($skillNames -notcontains $cand)) {
+                    $skillNames += $cand
+                }
+            }
         }
 
         # Фильтрация по ключевому слову
-        if ($Filter -and -not ($item -match $Filter) -and -not ($skillName -match $Filter)) {
+        if ($Filter -and -not ($item -match $Filter) -and -not (($skillNames -join ' ') -match $Filter)) {
             continue
         }
 
-        $isInstalled = $false
-        if ($skillName) {
-            $targetPath = Join-Path $SkillsDir $skillName
-            $isInstalled = (Test-Path -LiteralPath (Join-Path $targetPath "SKILL.md") -PathType Leaf)
+        $installedNames = @()
+        $uninstalledNames = @()
+        foreach ($sn in $skillNames) {
+            $targetPath = Join-Path $SkillsDir $sn
+            if (Test-Path -LiteralPath (Join-Path $targetPath "SKILL.md") -PathType Leaf) {
+                $installedNames += $sn
+            } else {
+                $uninstalledNames += $sn
+            }
         }
 
-        if ($OnlyUninstalled -and $isInstalled) {
+        $allInstalled = ($skillNames.Count -gt 0 -and $uninstalledNames.Count -eq 0)
+        if ($OnlyUninstalled -and $allInstalled) {
             continue
         }
 
-        $statusBadge = if ($isInstalled) { "[УСТАНОВЛЕН]" } else { "[НОВЫЙ / ДОСТУПЕН]" }
-        $statusColor = if ($isInstalled) { "Green" } else { "Cyan" }
+        $statusBadge = if ($allInstalled) { "[УСТАНОВЛЕН]" } elseif ($installedNames.Count -gt 0) { "[ЧАСТИЧНО]" } else { "[НОВЫЙ / ДОСТУПЕН]" }
+        $statusColor = if ($allInstalled) { "Green" } elseif ($installedNames.Count -gt 0) { "Yellow" } else { "Cyan" }
 
         Write-Host "  • " -NoNewline -ForegroundColor White
         Write-Host "$statusBadge " -NoNewline -ForegroundColor $statusColor
         Write-Host $item -ForegroundColor White
-        if (-not $isInstalled -and $skillName) {
-            Write-Host "    └─ Установить: install-skill.ps1 -SkillName `"$skillName`"" -ForegroundColor Gray
+        foreach ($sn in ($uninstalledNames | Select-Object -First 4)) {
+            Write-Host "    └─ Установить: guardian.ps1 install -SkillName `"$sn`" [-Project]" -ForegroundColor Gray
         }
     }
 }

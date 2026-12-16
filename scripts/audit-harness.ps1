@@ -27,7 +27,7 @@ if ($ProjectPath -and (Test-Path -LiteralPath $ProjectPath)) {
     $ProjectPath = (Resolve-Path -LiteralPath $ProjectPath).Path
 }
 
-Write-Host "`n=== [Project Guardian] Аудит 8 Измерений Обвязки (Harness² Honest Audit v2.4) ===" -ForegroundColor Cyan
+Write-Host "`n=== [Project Guardian] Аудит 8 Измерений Обвязки (Harness² Honest Audit v2.5) ===" -ForegroundColor Cyan
 Write-Host "Проект: $ProjectPath`n"
 
 $dimensionScore = 0
@@ -173,30 +173,32 @@ if (Test-Path -LiteralPath $gateScript) {
     $blockers++
 }
 
-# 5. Scripts (Проверяем AST-синтаксис и UTF-8 BOM всех ключевых утилит)
+# 5. Scripts (Проверяем AST-синтаксис и UTF-8 BOM всех скриптов в scripts/)
 $scriptsDir = Join-Path $ProjectPath "scripts"
 $coreScripts = @("checkpoint.ps1", "rollback.ps1", "new-scratch.ps1", "doctor.ps1", "run-tests.ps1", "probe-skill.ps1", "session-guard.ps1")
 $foundScripts = 0
+$totalChecked = 0
 $syntaxErrors = @()
 $bomMissing = @()
 
 if (Test-Path -LiteralPath $scriptsDir) {
-    foreach ($s in $coreScripts) {
-        $sFile = Join-Path $scriptsDir $s
-        if (Test-Path -LiteralPath $sFile) {
-            $foundScripts++
-            # Проверка синтаксиса AST
-            $parseErrors = $null
-            $tokens = $null
-            $null = [System.Management.Automation.Language.Parser]::ParseFile($sFile, [ref]$tokens, [ref]$parseErrors)
-            if ($parseErrors -and $parseErrors.Count -gt 0) {
-                $syntaxErrors += "$s ($($parseErrors.Count) errors)"
-            }
-            # Проверка UTF-8 BOM
-            $b = [System.IO.File]::ReadAllBytes($sFile)
-            if ($b.Length -lt 3 -or $b[0] -ne 0xEF -or $b[1] -ne 0xBB -or $b[2] -ne 0xBF) {
-                $bomMissing += $s
-            }
+    $allPs1 = @(Get-ChildItem -LiteralPath $scriptsDir -Filter "*.ps1" -File -ErrorAction SilentlyContinue)
+    $totalChecked = $allPs1.Count
+    foreach ($sObj in $allPs1) {
+        $s = $sObj.Name
+        $sFile = $sObj.FullName
+        if ($coreScripts -contains $s) { $foundScripts++ }
+        # Проверка синтаксиса AST
+        $parseErrors = $null
+        $tokens = $null
+        $null = [System.Management.Automation.Language.Parser]::ParseFile($sFile, [ref]$tokens, [ref]$parseErrors)
+        if ($parseErrors -and $parseErrors.Count -gt 0) {
+            $syntaxErrors += "$s ($($parseErrors.Count) errors)"
+        }
+        # Проверка UTF-8 BOM
+        $b = [System.IO.File]::ReadAllBytes($sFile)
+        if ($b.Length -lt 3 -or $b[0] -ne 0xEF -or $b[1] -ne 0xBB -or $b[2] -ne 0xBF) {
+            $bomMissing += $s
         }
     }
 }
@@ -208,32 +210,55 @@ if ($syntaxErrors.Count -gt 0) {
     Report-Dim 5 "Scripts" "WARN" ("Скрипты без UTF-8 BOM (риск краша в PowerShell 5.1): {0}" -f ($bomMissing -join ', '))
     if ($Strict) { $blockers++ }
 } elseif ($foundScripts -ge 6) {
-    Report-Dim 5 "Scripts" "OK" ("Утилиты автоматизации ({0}/{1}) валидны (AST OK, UTF-8 BOM OK)" -f $foundScripts, $coreScripts.Count)
+    Report-Dim 5 "Scripts" "OK" ("Утилиты автоматизации ({0}/{1} скриптов, ядро {2}/{3}) валидны (AST OK, UTF-8 BOM OK)" -f $totalChecked, $totalChecked, $foundScripts, $coreScripts.Count)
     $dimensionScore++
 } else {
-    Report-Dim 5 "Scripts" "WARN" ("Найдено утилит: {0} из {1}" -f $foundScripts, $coreScripts.Count)
+    Report-Dim 5 "Scripts" "WARN" ("Найдено базовых утилит: {0} из {1}" -f $foundScripts, $coreScripts.Count)
 }
 
-# 6. Skills
+# 6. Skills (Бюджет контекста, валидность папок, синхронизация project-guardian)
 $skillsDir = Join-Path $HOME ".gemini\config\skills"
+$maxGlobalSkills = 120
 if (Test-Path -LiteralPath $skillsDir) {
     $installedSkills = @(Get-ChildItem -LiteralPath $skillsDir -Directory -ErrorAction SilentlyContinue)
+    $brokenSkillDirs = @($installedSkills | Where-Object { -not (Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md") -PathType Leaf) } | ForEach-Object { $_.Name })
     $hasPG = (Test-Path -LiteralPath (Join-Path $skillsDir "project-guardian"))
     $installedSkillFile = Join-Path $skillsDir "project-guardian\SKILL.md"
     $localSkillFile = Join-Path $ProjectPath "SKILL.md"
+    $installedFacade = Join-Path $skillsDir "project-guardian\scripts\guardian.ps1"
+    $localFacade = Join-Path $ProjectPath "scripts\guardian.ps1"
+
+    $skillIssues = @()
+    if ($installedSkills.Count -gt $maxGlobalSkills) {
+        $skillIssues += "переполнение бюджета контекста ($($installedSkills.Count) > $maxGlobalSkills; перенесите редкие в skills-archive или используйте -Project)"
+    }
+    if ($brokenSkillDirs.Count -gt 0) {
+        $skillIssues += "папки без SKILL.md: $($brokenSkillDirs -join ', ')"
+    }
     if ($hasPG -and (Test-Path -LiteralPath $installedSkillFile) -and (Test-Path -LiteralPath $localSkillFile)) {
         $hLocal = (Get-FileHash -LiteralPath $localSkillFile -Algorithm SHA256).Hash
         $hInstalled = (Get-FileHash -LiteralPath $installedSkillFile -Algorithm SHA256).Hash
-        if ($hLocal -eq $hInstalled) {
-            Report-Dim 6 "Skills" "OK" "Установлено скиллов: $($installedSkills.Count), project-guardian синхронизирован (SKILL.md совпадает)"
-            $dimensionScore++
-        } else {
-            Report-Dim 6 "Skills" "WARN" "project-guardian установлен, но SKILL.md рассинхронизирован с репозиторием (обновите копию в ~/.gemini/config/skills)"
+        if ($hLocal -ne $hInstalled) {
+            $skillIssues += "SKILL.md рассинхронизирован с глобальной копией"
+        }
+        if ((Test-Path -LiteralPath $installedFacade) -and (Test-Path -LiteralPath $localFacade)) {
+            $hFLocal = (Get-FileHash -LiteralPath $localFacade -Algorithm SHA256).Hash
+            $hFInst = (Get-FileHash -LiteralPath $installedFacade -Algorithm SHA256).Hash
+            if ($hFLocal -ne $hFInst) {
+                $skillIssues += "scripts/guardian.ps1 рассинхронизирован с глобальной копией"
+            }
         }
     } elseif ($hasPG) {
-        Report-Dim 6 "Skills" "WARN" "Каталог project-guardian есть, но SKILL.md не найден — копия неполная"
+        $skillIssues += "глобальный project-guardian без SKILL.md"
     } else {
-        Report-Dim 6 "Skills" "WARN" "Установлено скиллов: $($installedSkills.Count), но project-guardian не найден глобально"
+        $skillIssues += "project-guardian не найден глобально"
+    }
+
+    if ($skillIssues.Count -eq 0) {
+        Report-Dim 6 "Skills" "OK" "Глобальных скиллов: $($installedSkills.Count)/$maxGlobalSkills (в бюджете), project-guardian синхронизирован"
+        $dimensionScore++
+    } else {
+        Report-Dim 6 "Skills" "WARN" ("Глобальных скиллов: $($installedSkills.Count); " + ($skillIssues -join '; '))
     }
 } else {
     Report-Dim 6 "Skills" "WARN" "Каталог скиллов ~/.gemini/config/skills не обнаружен"

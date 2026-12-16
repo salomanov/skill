@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "scripts/check-new-skills.ps1": {
-    "mtime": 1795372689.2019672,
-    "seen": 1795603793.2502527,
-    "ast_hash": "2399abdc8ec3dedf264e0be7f44ff2d5",
+    "mtime": 1797417532.1288996,
+    "seen": 1797417570.2960014,
+    "ast_hash": "17accce7751a6d35679db5d53e0caf98",
     "semantic_hash": ""
   },
   "scripts/checkpoint.ps1": {
@@ -42,9 +42,9 @@
     "semantic_hash": "68de9cb538873fdeb8e40ef7ec318b05"
   },
   "scripts/install-skill.ps1": {
-    "mtime": 1795372689.2288053,
-    "seen": 1795603793.250271,
-    "ast_hash": "4bf93feba11a3102f4ebf7daa69a35da",
+    "mtime": 1797417473.679765,
+    "seen": 1797417570.296018,
+    "ast_hash": "2d9b2b3d705ebb7031870db91289b2a3",
     "semantic_hash": ""
   },
   "scripts/new-scratch.ps1": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "PROJECT_STATE.md": {
-    "mtime": 1797417387.2521844,
-    "seen": 1797417388.9563844,
-    "ast_hash": "8c136f3f9e2789a1cee08c450f9c64ac",
+    "mtime": 1797417568.539132,
+    "seen": 1797417570.2960472,
+    "ast_hash": "8815ef058b4d4ecec13a78de929b264f",
     "semantic_hash": ""
   },
   "README.md": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "SKILL.md": {
-    "mtime": 1795607929.0908897,
-    "seen": 1795608083.0806224,
-    "ast_hash": "ac6b12d42eba9b78c95f0e5ed2d1ab4d",
+    "mtime": 1797417473.7558484,
+    "seen": 1797417570.2960508,
+    "ast_hash": "9d8128b7e269b087b264cd716adec98e",
     "semantic_hash": ""
   },
   "SKILL_REVIEW.md": {
@@ -156,21 +156,21 @@
     "semantic_hash": ""
   },
   "scripts/guardian.ps1": {
-    "mtime": 1795607932.7293627,
-    "seen": 1795608083.0805848,
-    "ast_hash": "36d22f68449eeddedf2fb1ac84056a3a",
+    "mtime": 1797417473.7444515,
+    "seen": 1797417570.296016,
+    "ast_hash": "f7ff886439ad993f9c35be10314d5e2f",
     "semantic_hash": ""
   },
   "tests/test_guardian.py": {
-    "mtime": 1797416320.2800555,
-    "seen": 1797417388.9563785,
-    "ast_hash": "572fb71a218a1c9584d62f8a219b5d4f",
+    "mtime": 1797417521.8532658,
+    "seen": 1797417570.2960413,
+    "ast_hash": "3be2bfc39570c499f7166209b7b1ecca",
     "semantic_hash": ""
   },
   "scripts/audit-harness.ps1": {
-    "mtime": 1795604020.0032008,
-    "seen": 1795604034.462587,
-    "ast_hash": "4cec781e1e4f08498d812b4e1633f43f",
+    "mtime": 1797417473.7319336,
+    "seen": 1797417570.295998,
+    "ast_hash": "8788697c36feba2ef1a7a22888972e08",
     "semantic_hash": ""
   },
   "scripts/probe-skill.ps1": {

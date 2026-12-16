@@ -1,7 +1,9 @@
 ﻿param(
     [Parameter(Mandatory=$true)]
     [string]$SkillName,
-    [string]$DestDir = (Join-Path $HOME ".gemini\config\skills"),
+    [string]$DestDir = "",
+    [switch]$Project,
+    [string]$ProjectPath = (Get-Location).Path,
     [switch]$Update,
     [switch]$CheckOnly,
     [switch]$Force
@@ -12,8 +14,25 @@ $env:PYTHONIOENCODING = "utf-8"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
-Write-Host "=== [Project Guardian] Управление скиллом '$SkillName' ===" -ForegroundColor Cyan
+if (-not $DestDir) {
+    if ($Project) {
+        $resolvedProj = if (Test-Path -LiteralPath $ProjectPath) { (Resolve-Path -LiteralPath $ProjectPath).Path } else { $ProjectPath }
+        $DestDir = Join-Path $resolvedProj ".agents\skills"
+    } else {
+        $DestDir = Join-Path $HOME ".gemini\config\skills"
+    }
+}
+
+$scopeLabel = if ($Project) { "Project (.agents/skills)" } else { "Global (~/.gemini/config/skills)" }
+Write-Host "=== [Project Guardian] Управление скиллом '$SkillName' [$scopeLabel] ===" -ForegroundColor Cyan
 Write-Host "Источник: github.com/sickn33/agentic-awesome-skills"
+
+if (-not $Project -and -not $CheckOnly -and (Test-Path -LiteralPath $DestDir)) {
+    $globalCount = @(Get-ChildItem -LiteralPath $DestDir -Directory -ErrorAction SilentlyContinue).Count
+    if ($globalCount -ge 120) {
+        Write-Warning "В глобальном каталоге уже $globalCount скиллов (порог бюджета контекста: 120). Для узких скиллов используйте флаг -Project (.agents/skills) или архивируйте неиспользуемые в ~/.gemini/config/skills-archive."
+    }
+}
 
 $targetSkillDir = Join-Path $DestDir $SkillName
 $targetSkillFile = Join-Path $targetSkillDir "SKILL.md"

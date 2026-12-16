@@ -3,9 +3,9 @@
 > Данный файл автоматически ведется агентом и служит долговременной памятью проекта.
 > При начале новой сессии агент считывает этот файл в первую очередь.
 
-- **Версия**: `v2.4.0` (Zero-Copy Automated Conversation Handoff)
-- **Статус**: Активен, 32/32 Behavioral Tests PASSED, Zero-Copy Automated Conversation Handoff, Honest Harness, Step Counter Calibration (500)
-- **Дата обновления**: 2026-11-25
+- **Версия**: `v2.5.0` (Skills Context Budget Hygiene & Project-Scoped Skills)
+- **Статус**: Активен, 34/34 Behavioral Tests PASSED, Skills Budget Guard (≤120), Project-Scoped Install (`-Project`), Full Scripts AST Audit
+- **Дата обновления**: 2026-12-16
 
 
 ---
@@ -141,6 +141,11 @@
 - [x] **v2.4.0**: Zero-Copy Automated Conversation Handoff:
   - Интеграция `prepare-handoff.ps1` с локальным API Antigravity (`product.v1.ConversationService/CreateConversation`) с фоллбэком (`-NoAutoCreate`) и записью ссылки `conversation://<id>`.
   - Добавлены алиасы `new-chat` и `next-chat` в `guardian.ps1` и поведенческий тест хэндоффа.
+- [x] **v2.5.0**: Skills Context Budget Hygiene & Project-Scoped Skills:
+  - В `install-skill.ps1` добавлен флаг `-Project` (установка узких скиллов локально в `<Project>/.agents/skills/`) и предупреждение при ≥ 120 глобальных скиллах.
+  - В `check-new-skills.ps1` починен парсер нового формата `CHANGELOG.md` апстрима (множественные имена и slug-идентификаторы без кавычек).
+  - В `audit-harness.ps1` расширена проверка всех `scripts/*.ps1` (AST + UTF-8 BOM) и контроль бюджета глобальных скиллов (≤ 120), папок без `SKILL.md` и синхронизации `scripts/guardian.ps1`.
+  - В `SKILL.md` закреплена политика разделения глобальных и проектных скиллов; добавлены поведенческие тесты `tests/test_guardian.py`.
 
 ## 4a. Известные исправления (Regressions — не сломать повторно)
 1. Раздел 8/9 не должен снова разрешать «пароль по умолчанию» — именно эта формулировка легализовала бэкдор.
@@ -167,6 +172,8 @@
 22. В `doctor.ps1` параметры обязаны оформляться с `[CmdletBinding()]` и валидацией `$ProjectPath.StartsWith("-")`, чтобы флаги вроде `-Harness` не затирали путь к проекту по позиционному сопоставлению.
 
 ## 5. История Изменений
+
+- 🛡️ **Чекпоинт** [2026-12-16 15:39:28] (метка: 2026-12-16_15-39-28): v2.5.0: skills context budget hygiene, project-scoped install (-Project), full scripts AST audit, fixed check-skills parser
 
 - 🛡️ **Чекпоинт** [2026-12-16 15:36:27] (метка: 2026-12-16_15-36-27): pre-v2.5.0: skills budget hygiene, project-scoped install, harness and parser upgrades
 

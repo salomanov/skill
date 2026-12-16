@@ -25,7 +25,7 @@
   "23": "test_install_skill_calls_probe_gate",
   "24": "send-email.ps1",
   "25": "make_transcript",
-  "26": "test_checkpoint_and_rollback_roundtrip",
+  "26": "test_install_skill_project_scope_uses_agents_skills_dir",
   "27": "test_step_counter_silent_when_session_unknown",
   "28": "test_harness_reports_blockers",
   "29": "test_harness_detects_broken_guardian_tool",

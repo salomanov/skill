@@ -7,7 +7,7 @@ description: >-
   Manages project memory (PROJECT_STATE.md), safety checkpoints, security gates, failure logging, rollback,
   multi-project boundaries, and autonomous skill discovery.
 ---
-# Project Guardian (Универсальный Хранитель Проекта v2.4)
+# Project Guardian (Универсальный Хранитель Проекта v2.5)
 
 Универсальный стандарт надежности, безопасности и контекстной памяти для Google Antigravity и Gemini CLI.
 Охватывает три целевые сферы:
@@ -35,7 +35,7 @@ description: >-
 | `scratch` | — | Безопасный генератор scratch-скриптов с UTF-8 и авто-считыванием кредов (`-WithSSH`) |
 | `clean` | — | Безопасная ротация промежуточных бэкапов (`-Keep N`, `-DryRun`) |
 | `env` | — | Сканер кодовой базы и сборка шаблона `.env.example` |
-| `install` | — | Загрузчик скиллов из GitHub с Probe Gate (`-Update`, `-CheckOnly`, `-Force`) |
+| `install` | — | Загрузчик скиллов из GitHub с Probe Gate (`-Project`, `-Update`, `-CheckOnly`, `-Force`) |
 | `check-skills` | — | Мониторинг свежих поступлений скиллов в каталоге апстрима |
 | `recommend` | — | Формирование рекомендаций для внешнего проекта или скилла (`-TargetProject`, `-Skill`) |
 | `steps` | — | Проверка счетчика шагов активной сессии (`session-steps.ps1`) |
@@ -111,6 +111,10 @@ description: >-
   1. Вызвать: `.\guardian.ps1 recommend -TargetProject <path>` или `.\guardian.ps1 recommend -Skill <skill-name>` с описанием и diff-сниппетом.
   2. Запрещено сбрасывать рекомендации в ядро Guardian (`Skill`) при наличии целевого доменного проекта.
   3. Закрытые рекомендации `[x] ВЫПОЛНЕНО` архивируются в `docs/APPLIED_RECOMMENDATIONS.md`.
+- **Гигиена скиллов (Global vs Project-Scoped)**:
+  - **Глобально** (`~/.gemini/config/skills/`, лимит ≤ 120) держать только универсальные и личные сквозные скиллы, чтобы не переполнять бюджет контекста Antigravity.
+  - **Локально в проект** (`<Project>/.agents/skills/`) ставить узкоспециализированные доменные скиллы через `.\guardian.ps1 install -SkillName <name> -Project` — они загружаются только в этом проекте и не засоряют остальные.
+  - Неиспользуемые глобальные скиллы не удалять, а переносить в `~/.gemini/config/skills-archive/`.
 
 ---
 
