@@ -168,6 +168,8 @@
 
 ## 5. История Изменений
 
+- 🛡️ **Чекпоинт** [2026-12-16 15:36:27] (метка: 2026-12-16_15-36-27): pre-v2.5.0: skills budget hygiene, project-scoped install, harness and parser upgrades
+
 - 🛡️ **Чекпоинт** [2026-11-25 17:01:21] (метка: 2026-11-25_17-01-21): v2.4.0 polish: fix SKILL.md arrow, gitignore hygiene, docs sync, Zero-Copy API tests
 
 - 🛡️ **Чекпоинт** [2026-11-25 16:57:38] (метка: 2026-11-25_16-57-38): pre-fix: v2.4.0 polish (SKILL.md, gitignore, docs, handoff tests)

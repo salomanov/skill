@@ -1,17 +1,17 @@
-# Graph Report - Skill  (2026-11-25)
+# Graph Report - Skill  (2026-12-16)
 
 ## Corpus Check
-- 23 files · ~32,307 words
+- 23 files · ~32,388 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 3)
 
 ## Summary
-- 128 nodes · 193 edges · 35 communities (5 shown, 30 thin omitted)
+- 129 nodes · 194 edges · 35 communities (5 shown, 30 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `80084723`
+- Built from commit: `9e0d86fa`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -46,7 +46,7 @@
 7. `test_gate_detects_test_path_without_literalpath()` - 5 edges
 8. `test_gate_allowlist_strict_entry_is_narrow()` - 5 edges
 9. `test_gate_allowlist_legacy_entry_warns()` - 5 edges
-10. `test_prepare_handoff_auto_creates_conversation_via_api()` - 5 edges
+10. `test_prepare_handoff_creates_handoff_doc()` - 5 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `run_ps()` --references--> `Path`  [EXTRACTED]
@@ -92,8 +92,8 @@ Nodes (4): make_transcript(), test_step_counter_counts_steps_not_lines(), test_s
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `run_ps()` connect `test_guardian.py` to `test_prepare_handoff_creates_handoff_doc`, `test_prepare_handoff_auto_creates_conversation_via_api`, `test_prepare_handoff_api_failure_falls_back_gracefully`, `test_harness_detects_version_drift`, `make_project`, `make_transcript`, `test_checkpoint_and_rollback_roundtrip`, `test_step_counter_silent_when_session_unknown`, `test_harness_reports_blockers`, `test_harness_detects_broken_guardian_tool`, `test_harness_detects_broken_script_syntax`, `test_root_facade_is_thin_shim`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
-- **Why does `test_prepare_handoff_auto_creates_conversation_via_api()` connect `test_prepare_handoff_auto_creates_conversation_via_api` to `test_guardian.py`?**
+  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+- **Why does `test_prepare_handoff_creates_handoff_doc()` connect `test_prepare_handoff_creates_handoff_doc` to `test_guardian.py`?**
   _High betweenness centrality (0.034) - this node is a cross-community bridge._
-- **Why does `test_prepare_handoff_api_failure_falls_back_gracefully()` connect `test_prepare_handoff_api_failure_falls_back_gracefully` to `test_guardian.py`?**
+- **Why does `test_prepare_handoff_auto_creates_conversation_via_api()` connect `test_prepare_handoff_auto_creates_conversation_via_api` to `test_guardian.py`?**
   _High betweenness centrality (0.034) - this node is a cross-community bridge._

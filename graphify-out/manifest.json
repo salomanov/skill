@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "PROJECT_STATE.md": {
-    "mtime": 1795608081.1804502,
-    "seen": 1795608083.0806184,
-    "ast_hash": "b7201e33ee32c31ef83fa87ad9daa9f2",
+    "mtime": 1797417387.2521844,
+    "seen": 1797417388.9563844,
+    "ast_hash": "8c136f3f9e2789a1cee08c450f9c64ac",
     "semantic_hash": ""
   },
   "README.md": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "tests/test_guardian.py": {
-    "mtime": 1795608013.4173932,
-    "seen": 1795608083.0806127,
-    "ast_hash": "b5548292f3b923344caa848bfe60c3f7",
+    "mtime": 1797416320.2800555,
+    "seen": 1797417388.9563785,
+    "ast_hash": "572fb71a218a1c9584d62f8a219b5d4f",
     "semantic_hash": ""
   },
   "scripts/audit-harness.ps1": {
