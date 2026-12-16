@@ -173,6 +173,8 @@
 
 ## 5. История Изменений
 
+- 🛡️ **Чекпоинт** [2026-12-16 16:45:21] (метка: 2026-12-16_16-45-21): pre-v2.5.1: skill file-link and stale global path checks
+
 - 🛡️ **Чекпоинт** [2026-12-16 15:39:28] (метка: 2026-12-16_15-39-28): v2.5.0: skills context budget hygiene, project-scoped install (-Project), full scripts AST audit, fixed check-skills parser
 
 - 🛡️ **Чекпоинт** [2026-12-16 15:36:27] (метка: 2026-12-16_15-36-27): pre-v2.5.0: skills budget hygiene, project-scoped install, harness and parser upgrades
