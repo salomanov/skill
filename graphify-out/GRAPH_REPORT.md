@@ -1,22 +1,22 @@
 # Graph Report - Skill  (2026-12-16)
 
 ## Corpus Check
-- 23 files · ~33,058 words
+- 23 files · ~35,214 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 3)
 
 ## Summary
-- 133 nodes · 201 edges · 35 communities (5 shown, 30 thin omitted)
+- 152 nodes · 232 edges · 38 communities (4 shown, 34 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bce58b79`
+- Built from commit: `f8c174a4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- get_dialog_title.py
+- test_probe_detects_broken_file_uri
 - send-email.py
 - security-gate.ps1
 - test_harness_detects_version_drift
@@ -35,18 +35,21 @@
 - test_prepare_handoff_creates_handoff_doc
 - test_prepare_handoff_auto_creates_conversation_via_api
 - test_prepare_handoff_api_failure_falls_back_gracefully
+- test_probe_accepts_valid_file_uri_with_spaces_brackets_and_fragment
+- test_probe_detects_stale_global_path_in_project_skill
+- test_probe_skill_name_finds_project_scoped_skill
 
 ## God Nodes (most connected - your core abstractions)
-1. `run_ps()` - 36 edges
-2. `make_project()` - 11 edges
+1. `run_ps()` - 44 edges
+2. `make_project()` - 14 edges
 3. `secret_line()` - 6 edges
 4. `make_transcript()` - 6 edges
 5. `get_dialog_title()` - 6 edges
 6. `set_dialog_title()` - 6 edges
-7. `test_gate_detects_test_path_without_literalpath()` - 5 edges
-8. `test_gate_allowlist_strict_entry_is_narrow()` - 5 edges
-9. `test_gate_allowlist_legacy_entry_warns()` - 5 edges
-10. `test_prepare_handoff_creates_handoff_doc()` - 5 edges
+7. `write_bom()` - 5 edges
+8. `test_gate_detects_test_path_without_literalpath()` - 5 edges
+9. `test_gate_allowlist_strict_entry_is_narrow()` - 5 edges
+10. `test_gate_allowlist_legacy_entry_warns()` - 5 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `run_ps()` --references--> `Path`  [EXTRACTED]
@@ -63,19 +66,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (35 total, 30 thin omitted)
-
-### Community 0 - "get_dialog_title.py"
-Cohesion: 0.38
-Nodes (7): clean_title(), get_dialog_title(), is_generic_title(), main(), match_workspace(), normalize_uri_path(), set_dialog_title()
+## Communities (38 total, 34 thin omitted)
 
 ### Community 1 - "send-email.py"
-Cohesion: 0.18
-Nodes (3): load_config(), main(), send_email()
+Cohesion: 0.14
+Nodes (10): clean_title(), get_dialog_title(), is_generic_title(), main(), match_workspace(), normalize_uri_path(), set_dialog_title(), load_config() (+2 more)
 
 ### Community 6 - "make_project"
-Cohesion: 0.14
-Nodes (11): make_project(), secret_line(), test_gate_accepts_test_path_with_literalpath(), test_gate_allowlist_legacy_entry_warns(), test_gate_allowlist_strict_entry_excuses_target_line(), test_gate_allowlist_strict_entry_is_narrow(), test_gate_detects_planted_secret(), test_gate_detects_ps1_without_bom() (+3 more)
+Cohesion: 0.09
+Nodes (15): make_project(), secret_line(), test_gate_accepts_test_path_with_literalpath(), test_gate_allowlist_legacy_entry_warns(), test_gate_allowlist_strict_entry_excuses_target_line(), test_gate_allowlist_strict_entry_is_narrow(), test_gate_detects_planted_secret(), test_gate_detects_ps1_without_bom() (+7 more)
 
 ### Community 18 - "test_guardian.py"
 Cohesion: 0.23
@@ -86,16 +85,18 @@ Cohesion: 0.50
 Nodes (4): make_transcript(), test_step_counter_counts_steps_not_lines(), test_step_counter_threshold_exit_code(), test_steps_via_facade()
 
 ## Knowledge Gaps
-- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **34 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `run_ps()` connect `test_guardian.py` to `test_prepare_handoff_creates_handoff_doc`, `test_prepare_handoff_auto_creates_conversation_via_api`, `test_prepare_handoff_api_failure_falls_back_gracefully`, `test_harness_detects_version_drift`, `make_project`, `make_transcript`, `test_install_skill_project_scope_uses_agents_skills_dir`, `test_step_counter_silent_when_session_unknown`, `test_harness_reports_blockers`, `test_harness_detects_broken_guardian_tool`, `test_harness_detects_broken_script_syntax`, `test_root_facade_is_thin_shim`?**
-  _High betweenness centrality (0.096) - this node is a cross-community bridge._
-- **Should `make_project` be split into smaller, more focused modules?**
-  _Cohesion score 0.1437908496732026 - nodes in this community are weakly interconnected._
+- **Why does `run_ps()` connect `test_guardian.py` to `test_prepare_handoff_creates_handoff_doc`, `test_prepare_handoff_auto_creates_conversation_via_api`, `test_prepare_handoff_api_failure_falls_back_gracefully`, `test_harness_detects_version_drift`, `test_probe_accepts_valid_file_uri_with_spaces_brackets_and_fragment`, `test_probe_detects_broken_file_uri`, `make_project`, `test_probe_detects_stale_global_path_in_project_skill`, `test_probe_skill_name_finds_project_scoped_skill`, `make_transcript`, `test_install_skill_project_scope_uses_agents_skills_dir`, `test_step_counter_silent_when_session_unknown`, `test_harness_reports_blockers`, `test_harness_detects_broken_guardian_tool`, `test_harness_detects_broken_script_syntax`, `test_root_facade_is_thin_shim`?**
+  _High betweenness centrality (0.117) - this node is a cross-community bridge._
+- **Should `send-email.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.14245014245014245 - nodes in this community are weakly interconnected._
 - **Why does `test_prepare_handoff_creates_handoff_doc()` connect `test_prepare_handoff_creates_handoff_doc` to `test_guardian.py`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Should `make_project` be split into smaller, more focused modules?**
+  _Cohesion score 0.09230769230769231 - nodes in this community are weakly interconnected._
 - **Why does `test_prepare_handoff_auto_creates_conversation_via_api()` connect `test_prepare_handoff_auto_creates_conversation_via_api` to `test_guardian.py`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._

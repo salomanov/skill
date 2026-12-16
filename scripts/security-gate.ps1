@@ -300,6 +300,104 @@ if (-not (Test-Path -LiteralPath $errLog1) -and -not (Test-Path -LiteralPath $er
     Write-Host "[gate] ℹ️ База ошибок docs/ERRORS_AND_FAILURES.md отсутствует (создавайте через record-failure.ps1 при первом сбое)" -ForegroundColor DarkYellow
 }
 
+# --- SKL-001 / SKL-002: Skill file:// links & stale global paths --------
+function Resolve-GateFileUri {
+    param([string]$RawUri)
+    if ([string]::IsNullOrWhiteSpace($RawUri)) { return $null }
+    $clean = $RawUri -replace '[.,;:!?]+$', ''
+    $plain = $clean -replace '[?#].*$', ''
+    $plain = $plain -replace ' ', '%20'
+    $uri = $null
+    if ([System.Uri]::TryCreate($plain, [System.UriKind]::Absolute, [ref]$uri) -and $uri.IsFile) {
+        return $uri.LocalPath
+    }
+    return $null
+}
+
+$hasRootSkill = ($files -contains 'SKILL.md')
+$rootProjectSkillSlug = $null
+if ($scanDir -match '[\\/]\.agents[\\/]skills[\\/]([^\\/]+)[\\/]?$') {
+    $rootProjectSkillSlug = $matches[1]
+}
+
+foreach ($name in $files) {
+    $normName = $name -replace '\\', '/'
+    $isProjectSkillFile = $false
+    $projectSkillSlug = $null
+    $innerRel = $normName
+
+    if ($normName -match '^(?:\.agents/skills/)([^/]+)/(.+)$') {
+        $isProjectSkillFile = $true
+        $projectSkillSlug = $matches[1]
+        $innerRel = $matches[2]
+    } elseif ($rootProjectSkillSlug) {
+        $isProjectSkillFile = $true
+        $projectSkillSlug = $rootProjectSkillSlug
+    }
+
+    $isSkillDoc = $false
+    if ($isProjectSkillFile -and $innerRel -match '(?i)^(SKILL\.md|references/.+\.md)$') {
+        $isSkillDoc = $true
+    } elseif ($hasRootSkill -and $normName -match '(?i)^(SKILL\.md|references/.+\.md)$') {
+        $isSkillDoc = $true
+    }
+    $isProjectSkillText = ($isProjectSkillFile -and $innerRel -match '(?i)\.(md|ps1|py|sh)$')
+    if (-not $isSkillDoc -and -not $isProjectSkillText) { continue }
+
+    $full = Join-Path $scanDir $name
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
+    try {
+        if ((Get-Item -LiteralPath $full).Length -gt 1MB) { continue }
+        $sklLines = [System.IO.File]::ReadAllLines($full, [System.Text.Encoding]::UTF8)
+    } catch { continue }
+
+    for ($li = 0; $li -lt $sklLines.Length; $li++) {
+        $ln = $sklLines[$li]
+        if (-not $ln) { continue }
+
+        # SKL-001: Broken file:// link in skill docs (SKILL.md, references/*.md)
+        if ($isSkillDoc -and $ln.IndexOf('file://', [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            $uriMatches = [regex]::Matches($ln, 'file://[^\s"''<>\)\]`]+', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            foreach ($um in $uriMatches) {
+                $rawUri = $um.Value -replace '[.,;:!?]+$', ''
+                $localTarget = Resolve-GateFileUri -RawUri $rawUri
+                if (-not $localTarget -or -not (Test-Path -LiteralPath $localTarget)) {
+                    $entry = [pscustomobject]@{
+                        Id = 'SKL-001'; File = $name; Line = ($li + 1)
+                        Text = $rawUri; Message = "broken file:// link in skill doc (target not found: $localTarget)"
+                    }
+                    $why = Test-Excused 'SKL-001' $name ($li + 1) $ln
+                    if ($why) {
+                        $entry | Add-Member -NotePropertyName Reason -NotePropertyValue $why.Reason
+                        $excused += $entry
+                    } else {
+                        $findings += $entry
+                    }
+                }
+            }
+        }
+
+        # SKL-002: Stale global path .gemini/config/skills/<skill-name> inside project-scoped skill
+        if ($isProjectSkillText -and $projectSkillSlug -and $ln.IndexOf('.gemini', [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            $normLn = $ln -replace '\\', '/'
+            $slugPat = "(?i)\.gemini/config/skills/$([regex]::Escape($projectSkillSlug))(?:[/`"'\s\)\]`]|$)"
+            if ([regex]::IsMatch($normLn, $slugPat)) {
+                $entry = [pscustomobject]@{
+                    Id = 'SKL-002'; File = $name; Line = ($li + 1)
+                    Text = $ln.Trim(); Message = "project-scoped skill '.agents/skills/$projectSkillSlug' references global path '.gemini/config/skills/$projectSkillSlug'"
+                }
+                $why = Test-Excused 'SKL-002' $name ($li + 1) $ln
+                if ($why) {
+                    $entry | Add-Member -NotePropertyName Reason -NotePropertyValue $why.Reason
+                    $excused += $entry
+                } else {
+                    $findings += $entry
+                }
+            }
+        }
+    }
+}
+
 # --- Syntax & BOM checks ------------------------------------------------
 
 $syntaxFailures = @()

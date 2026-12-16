@@ -8,6 +8,7 @@
     3. Синтаксис встроенных скриптов (.ps1 через AST, .py через py_compile, .sh без BOM)
     4. Кроссплатформенность и совместимость с Windows (детекция хардкода sudo, apt-get, yum)
     5. Проверка безопасности (отсутствие приватных ключей и открытых паролей)
+    6. Целостность локальных file:/// ссылок и отсутствие устаревших глобальных путей (.gemini/config/skills/<skill>)
 .PARAMETER SkillPath
     Путь к папке скилла или файлу SKILL.md.
 .PARAMETER SkillName
@@ -53,6 +54,7 @@ if ($SkillPath) {
     }
 } elseif ($SkillName) {
     $candidates = @(
+        (Join-Path (Get-Location).Path ".agents\skills\$SkillName"),
         (Join-Path (Get-Location).Path $SkillName),
         (Join-Path $HOME ".gemini\config\skills\$SkillName"),
         (Join-Path $HOME ".gemini\antigravity\builtin\skills\$SkillName")
@@ -65,7 +67,7 @@ if ($SkillPath) {
         }
     }
     if (-not $targetDir) {
-        Write-Host "`n[FAIL] Скилл '$SkillName' не найден ни в текущей папке, ни в ~/.gemini/config/skills/" -ForegroundColor Red
+        Write-Host "`n[FAIL] Скилл '$SkillName' не найден ни в .agents/skills/, ни в текущей папке, ни в ~/.gemini/config/skills/" -ForegroundColor Red
         Write-Host "PROBE FAILED: Скилл не обнаружен.`n" -ForegroundColor Red
         exit 1
     }
@@ -81,6 +83,20 @@ if (-not $Quiet) {
 
 $errors = @()
 $warnings = @()
+$declaredSkillName = $null
+
+function Resolve-FileUriToLocalPath {
+    param([string]$RawUri)
+    if ([string]::IsNullOrWhiteSpace($RawUri)) { return $null }
+    $clean = $RawUri -replace '[.,;:!?]+$', ''
+    $plain = $clean -replace '[?#].*$', ''
+    $plain = $plain -replace ' ', '%20'
+    $uri = $null
+    if ([System.Uri]::TryCreate($plain, [System.UriKind]::Absolute, [ref]$uri) -and $uri.IsFile) {
+        return $uri.LocalPath
+    }
+    return $null
+}
 
 # 1. Проверка наличия SKILL.md
 if (-not (Test-Path -LiteralPath $skillFile -PathType Leaf)) {
@@ -95,6 +111,9 @@ if (-not (Test-Path -LiteralPath $skillFile -PathType Leaf)) {
             if ($skillText -match '(?s)^---\r?\n(.*?)\r?\n---') {
                 $fm = $matches[1]
                 $hasName = ($fm -match '(?m)^name:\s*([^\r\n]+)')
+                if ($hasName) {
+                    $declaredSkillName = $matches[1].Trim().Trim('"', "'")
+                }
                 $hasDesc = ($fm -match '(?m)^description:\s*([^\r\n]+)')
                 if (-not $hasName) {
                     $errors += "Frontmatter SKILL.md не содержит обязательного поля 'name:'"
@@ -185,6 +204,66 @@ if (Test-Path -LiteralPath $targetDir) {
                 }
             }
         } catch { }
+    }
+
+    # 5. Проверка битых file:/// ссылок в .md и устаревших глобальных путей (.gemini/config/skills/<skill>)
+    $skillSlugs = @()
+    $folderSlug = [System.IO.Path]::GetFileName($targetDir.TrimEnd('\', '/'))
+    if ($folderSlug) { $skillSlugs += $folderSlug }
+    if ($declaredSkillName -and ($skillSlugs -notcontains $declaredSkillName)) {
+        $skillSlugs += $declaredSkillName
+    }
+    $isProjectScoped = ($targetDir -match '[\\/]\.agents[\\/]skills[\\/]')
+
+    foreach ($file in $allFiles) {
+        $ext = $file.Extension.ToLowerInvariant()
+        if ($ext -notin @('.md', '.ps1', '.py', '.sh')) { continue }
+        if ($file.Length -gt 1MB) { continue }
+        $relPath = $file.FullName.Substring($targetDir.Length).TrimStart('\', '/')
+        $isSkillDoc = ($relPath -match '(?i)^(SKILL\.md|references[\\/].+\.md)$')
+        if ($ext -eq '.md' -and -not $isSkillDoc) { continue }
+        try {
+            $fileLines = [System.IO.File]::ReadAllLines($file.FullName, [System.Text.Encoding]::UTF8)
+        } catch { continue }
+
+        for ($li = 0; $li -lt $fileLines.Length; $li++) {
+            $ln = $fileLines[$li]
+            if (-not $ln) { continue }
+
+            # 5.1 Битые file:/// ссылки в SKILL.md и references/*.md
+            if ($isSkillDoc -and $ln.IndexOf('file://', [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                $uriMatches = [regex]::Matches($ln, 'file://[^\s"''<>\)\]`]+', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                foreach ($um in $uriMatches) {
+                    $rawUri = $um.Value -replace '[.,;:!?]+$', ''
+                    $localTarget = Resolve-FileUriToLocalPath -RawUri $rawUri
+                    if (-not $localTarget -or -not (Test-Path -LiteralPath $localTarget)) {
+                        $errors += "Битая file:// ссылка ($relPath`:$($li + 1)): $rawUri (путь не найден: $localTarget)"
+                    }
+                }
+            }
+
+            # 5.2 Устаревшие ссылки на глобальный путь .gemini/config/skills/<skill-name>
+            if ($ln.IndexOf('.gemini', [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                $normLn = $ln -replace '\\', '/'
+                foreach ($slug in $skillSlugs) {
+                    $slugPattern = "(?i)\.gemini/config/skills/$([regex]::Escape($slug))(?:[/`"'\s\)\]`]|$)"
+                    if ([regex]::IsMatch($normLn, $slugPattern)) {
+                        $globalSkillDir = Join-Path $HOME ".gemini\config\skills\$slug"
+                        $globalExists = Test-Path -LiteralPath $globalSkillDir
+                        if ($isProjectScoped -or -not $globalExists) {
+                            $reason = if ($isProjectScoped -and -not $globalExists) {
+                                "скилл перенесён в проектный .agents/skills/$slug, глобальная копия отсутствует"
+                            } elseif ($isProjectScoped) {
+                                "проектный скилл .agents/skills/$slug ссылается на глобальный каталог .gemini/config/skills/$slug"
+                            } else {
+                                "глобальный каталог ~/.gemini/config/skills/$slug не существует"
+                            }
+                            $errors += "Устаревший глобальный путь ($relPath`:$($li + 1)): .gemini/config/skills/$slug ($reason)"
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

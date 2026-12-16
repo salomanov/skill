@@ -3,8 +3,8 @@
 > Данный файл автоматически ведется агентом и служит долговременной памятью проекта.
 > При начале новой сессии агент считывает этот файл в первую очередь.
 
-- **Версия**: `v2.5.0` (Skills Context Budget Hygiene & Project-Scoped Skills)
-- **Статус**: Активен, 34/34 Behavioral Tests PASSED, Skills Budget Guard (≤120), Project-Scoped Install (`-Project`), Full Scripts AST Audit
+- **Версия**: `v2.5.1` (Skill Link Integrity, Stale Global Path Guard & Project Skill Migration)
+- **Статус**: Активен, 42/42 Behavioral Tests PASSED, Skills Budget Guard (≤120), Project-Scoped Install & Migration (`-Project`, `-Migrate`), `SKL-001`/`SKL-002` Gate
 - **Дата обновления**: 2026-12-16
 
 
@@ -146,6 +146,11 @@
   - В `check-new-skills.ps1` починен парсер нового формата `CHANGELOG.md` апстрима (множественные имена и slug-идентификаторы без кавычек).
   - В `audit-harness.ps1` расширена проверка всех `scripts/*.ps1` (AST + UTF-8 BOM) и контроль бюджета глобальных скиллов (≤ 120), папок без `SKILL.md` и синхронизации `scripts/guardian.ps1`.
   - В `SKILL.md` закреплена политика разделения глобальных и проектных скиллов; добавлены поведенческие тесты `tests/test_guardian.py`.
+- [x] **v2.5.1**: Skill Link Integrity & Project Migration Suite (по рекомендации `Router_Workspace`):
+  - В `probe-skill.ps1` добавлена проверка битых `file:///`-ссылок (`SKILL.md`, `references/*.md`), детекция устаревших глобальных путей `.gemini/config/skills/<name>` и поиск `-SkillName` в `.agents/skills/`.
+  - В `security-gate.ps1` добавлены правила `SKL-001` и `SKL-002` с поддержкой строгого `.security-gate-allow`.
+  - В `install-skill.ps1` добавлен флаг `-Migrate` и автопереписывание внутренних глобальных путей/URI на `.agents/skills/<name>` до Probe Gate с сохранением UTF-8 BOM.
+  - Поведенческие тесты `tests/test_guardian.py` расширены до 42/42 PASSED.
 
 ## 4a. Известные исправления (Regressions — не сломать повторно)
 1. Раздел 8/9 не должен снова разрешать «пароль по умолчанию» — именно эта формулировка легализовала бэкдор.
@@ -172,6 +177,8 @@
 22. В `doctor.ps1` параметры обязаны оформляться с `[CmdletBinding()]` и валидацией `$ProjectPath.StartsWith("-")`, чтобы флаги вроде `-Harness` не затирали путь к проекту по позиционному сопоставлению.
 
 ## 5. История Изменений
+
+- 🛡️ **Чекпоинт** [2026-12-16 16:50:17] (метка: 2026-12-16_16-50-17): v2.5.1: skill file-link integrity, SKL-001/SKL-002 gate rules, and install-skill -Migrate
 
 - 🛡️ **Чекпоинт** [2026-12-16 16:45:21] (метка: 2026-12-16_16-45-21): pre-v2.5.1: skill file-link and stale global path checks
 

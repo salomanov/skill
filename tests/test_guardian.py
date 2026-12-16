@@ -517,6 +517,175 @@ def test_harness_checks_all_scripts_in_scripts_dir(tmp_path):
     assert "extra-tool.ps1" in res.stdout
 
 
+# ---------------------------------------------------------------------------
+# Skill Links & Stale Global Paths (SKL-001 / SKL-002 / Probe / Migrate)
+# ---------------------------------------------------------------------------
+
+def test_probe_detects_broken_file_uri(tmp_path):
+    """probe-skill.ps1 обязан падать на битой file:/// ссылке в SKILL.md."""
+    skill_dir = tmp_path / "broken-link-skill"
+    skill_dir.mkdir()
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: broken-link-skill\ndescription: test\n---\n"
+        "See [missing](file:///C:/nonexistent/file.md)\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "probe-skill.ps1", "-SkillPath", skill_dir)
+    assert res.returncode == 1
+    assert "Битая file:// ссылка" in res.stdout
+    assert "PROBE FAILED" in res.stdout
+
+
+def test_probe_accepts_valid_file_uri_with_spaces_brackets_and_fragment(tmp_path):
+    """Валидные file:/// ссылки с пробелами, [] и якорями #L1-L5 должны проходить probe."""
+    skill_dir = tmp_path / "skill [v1]"
+    ref_dir = skill_dir / "references"
+    ref_dir.mkdir(parents=True)
+    ref_file = ref_dir / "doc 1.md"
+    ref_file.write_text("# Doc\n", encoding="utf-8")
+    uri = ref_file.resolve().as_uri() + "#L1-L5"
+    (skill_dir / "SKILL.md").write_text(
+        f"---\nname: skill-v1\ndescription: test\n---\nSee [doc]({uri})\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "probe-skill.ps1", "-SkillPath", skill_dir)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "PROBE PASSED" in res.stdout
+
+
+def test_probe_detects_stale_global_path_in_project_skill(tmp_path):
+    """Проектный скилл в .agents/skills/<name> не должен ссылаться на глобальный .gemini/config/skills/<name>."""
+    skill_dir = tmp_path / "proj" / ".agents" / "skills" / "demo-router"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: demo-router\ndescription: test\n---\n"
+        "Run `C:\\Users\\Test\\.gemini\\config\\skills\\demo-router\\scripts\\run.ps1`\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "probe-skill.ps1", "-SkillPath", skill_dir)
+    assert res.returncode == 1
+    assert "Устаревший глобальный путь" in res.stdout
+    assert "PROBE FAILED" in res.stdout
+
+
+def test_probe_skill_name_finds_project_scoped_skill(tmp_path):
+    """probe-skill.ps1 -SkillName обязан находить скилл в .agents/skills/<name> текущего проекта."""
+    proj = tmp_path / "myproj"
+    skill_dir = proj / ".agents" / "skills" / "demo-local"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: demo-local\ndescription: local skill\n---\n# OK\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "probe-skill.ps1", "-SkillName", "demo-local", cwd=proj)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "PROBE PASSED" in res.stdout
+
+
+def test_gate_detects_skl001_and_skl002_in_project_skill(tmp_path):
+    """security-gate.ps1 обязан ловить SKL-001 (битая file://) и SKL-002 (устаревший глобальный путь)."""
+    proj = make_project(tmp_path)
+    skill_dir = proj / ".agents" / "skills" / "demo-skill"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: demo-skill\ndescription: test\n---\n"
+        "Ref: [broken](file:///C:/nonexistent/ref.md)\n"
+        "Old: `~/.gemini/config/skills/demo-skill/scripts/x.ps1`\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "security-gate.ps1", "-ProjectPath", proj)
+    assert res.returncode == 1
+    assert "SKL-001" in res.stdout
+    assert "SKL-002" in res.stdout
+
+
+def test_gate_skl001_respects_strict_allowlist(tmp_path):
+    """Строгий allowlist .security-gate-allow поддерживает SKL-001 по пути и строке."""
+    proj = make_project(tmp_path)
+    skill_dir = proj / ".agents" / "skills" / "demo-skill"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: demo-skill\ndescription: test\n---\n"
+        "Ref: [broken](file:///C:/nonexistent/ref.md)\n",
+        encoding="utf-8",
+    )
+    (proj / ".security-gate-allow").write_text(
+        "SKL-001 .agents/skills/demo-skill/SKILL.md:5 # намеренная фикстура\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "security-gate.ps1", "-ProjectPath", proj)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "1 excused" in res.stdout
+
+
+def test_gate_ignores_fake_file_uri_in_agent_recommendations(tmp_path):
+    """Примеры file:/// в AGENT_RECOMMENDATIONS.md не должны вызывать ложных срабатываний SKL-001."""
+    proj = make_project(tmp_path)
+    (proj / "AGENT_RECOMMENDATIONS.md").write_text(
+        "# Recommendations\nTest broken link `file:///C:/nonexistent/file.md`\n",
+        encoding="utf-8",
+    )
+    res = run_ps(SCRIPTS / "security-gate.ps1", "-ProjectPath", proj)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "SKL-001" not in res.stdout
+
+
+def test_install_skill_migrate_rewrites_paths_and_preserves_bom(tmp_path):
+    """install-skill.ps1 -Migrate переносит скилл в .agents/skills, переписывает пути и сохраняет BOM."""
+    src_root = tmp_path / "fake_global" / "demo-mig"
+    (src_root / "references").mkdir(parents=True)
+    (src_root / "scripts").mkdir(parents=True)
+
+    guide_file = src_root / "references" / "guide.md"
+    guide_file.write_text("# Guide\n", encoding="utf-8")
+    src_uri = src_root.resolve().as_uri()
+    src_win = str(src_root.resolve())
+
+    (src_root / "SKILL.md").write_text(
+        "---\nname: demo-mig\ndescription: migrate test\n---\n"
+        f"Guide: [guide]({src_uri}/references/guide.md)\n"
+        f"Win: `{src_win}\\scripts\\helper.ps1`\n"
+        "Home: `~/.gemini/config/skills/demo-mig/scripts/helper.ps1`\n",
+        encoding="utf-8",
+    )
+    write_bom(
+        src_root / "scripts" / "helper.ps1",
+        f'# Привет\n$p = "{src_win}\\references\\guide.md"\n',
+    )
+    (src_root / "scripts" / "run.sh").write_bytes(
+        b"#!/bin/sh\necho ~/.gemini/config/skills/demo-mig/references/guide.md\n"
+    )
+
+    proj = tmp_path / "proj [v1]"
+    proj.mkdir()
+
+    res = run_ps(
+        SCRIPTS / "install-skill.ps1",
+        "-SkillName", "demo-mig",
+        "-Migrate",
+        "-ProjectPath", proj,
+        "-SourceDir", src_root,
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "Probe Passed" in res.stdout
+
+    migrated = proj / ".agents" / "skills" / "demo-mig"
+    skill_text = (migrated / "SKILL.md").read_text(encoding="utf-8")
+    assert "fake_global" not in skill_text
+    assert ".gemini/config/skills/demo-mig" not in skill_text
+    assert ".agents" in skill_text
+
+    # Проверяем сохранение UTF-8 BOM для .ps1 и отсутствие BOM для .sh
+    ps1_bytes = (migrated / "scripts" / "helper.ps1").read_bytes()
+    sh_bytes = (migrated / "scripts" / "run.sh").read_bytes()
+    assert ps1_bytes.startswith(b"\xef\xbb\xbf"), "UTF-8 BOM потерялся при переписывании .ps1"
+    assert not sh_bytes.startswith(b"\xef\xbb\xbf"), "UTF-8 BOM появился в .sh"
+
+    # Security gate на мигрированном проекте должен пройти чисто
+    gate = run_ps(SCRIPTS / "security-gate.ps1", "-ProjectPath", proj)
+    assert gate.returncode == 0, gate.stdout + gate.stderr
+
+
 def test_prepare_handoff_creates_handoff_doc(tmp_path):
     """prepare-handoff.ps1 с флагом -NoAutoCreate обязан создавать .agents/HANDOFF.md и выходить с 0."""
     proj = tmp_path / "handoff_proj"

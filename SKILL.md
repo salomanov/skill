@@ -35,7 +35,7 @@ description: >-
 | `scratch` | — | Безопасный генератор scratch-скриптов с UTF-8 и авто-считыванием кредов (`-WithSSH`) |
 | `clean` | — | Безопасная ротация промежуточных бэкапов (`-Keep N`, `-DryRun`) |
 | `env` | — | Сканер кодовой базы и сборка шаблона `.env.example` |
-| `install` | — | Загрузчик скиллов из GitHub с Probe Gate (`-Project`, `-Update`, `-CheckOnly`, `-Force`) |
+| `install` | — | Загрузчик и миграция скиллов с Probe Gate (`-Project`, `-Migrate`, `-Update`, `-CheckOnly`, `-Force`) |
 | `check-skills` | — | Мониторинг свежих поступлений скиллов в каталоге апстрима |
 | `recommend` | — | Формирование рекомендаций для внешнего проекта или скилла (`-TargetProject`, `-Skill`) |
 | `steps` | — | Проверка счетчика шагов активной сессии (`session-steps.ps1`) |
@@ -90,6 +90,7 @@ description: >-
 - `PS-001`: Вызовы `Test-Path` без `-LiteralPath` (защита от `WildcardPatternException` на путях с квадратными скобками).
 - `SYNTAX-BOM`: Проверка отсутствия UTF-8 BOM в Linux shell-скриптах (`.sh`) и файлах Android (`.kl`, `.idc`).
 - `REC-001`: Требование архивации закрытых задач `[x] ВЫПОЛНЕНО` из `AGENT_RECOMMENDATIONS.md` в `docs/APPLIED_RECOMMENDATIONS.md`.
+- `SKL-001..002`: Целостность локальных `file:///`-ссылок в `SKILL.md`/`references/*.md` и запрет устаревших глобальных путей `.gemini/config/skills/<name>` внутри проектных скиллов `.agents/skills/<name>/`.
 - **Строгий allowlist**: исключения оформляются строго в формате `RULE-ID path[:line] # reason` в файле `.security-gate-allow`. Широкие подстрочные исключения запрещены.
 
 ---

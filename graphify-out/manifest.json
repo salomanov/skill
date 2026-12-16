@@ -42,9 +42,9 @@
     "semantic_hash": "68de9cb538873fdeb8e40ef7ec318b05"
   },
   "scripts/install-skill.ps1": {
-    "mtime": 1797417473.679765,
-    "seen": 1797417570.296018,
-    "ast_hash": "2d9b2b3d705ebb7031870db91289b2a3",
+    "mtime": 1797421623.6295984,
+    "seen": 1797421818.9478981,
+    "ast_hash": "7094109e6629ca2cd3e1f8d2366cc981",
     "semantic_hash": ""
   },
   "scripts/new-scratch.ps1": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "scripts/security-gate.ps1": {
-    "mtime": 1795372689.2614076,
-    "seen": 1795603793.2502878,
-    "ast_hash": "2371f0e1468f225832d043fcd97f0e7b",
+    "mtime": 1797421585.195427,
+    "seen": 1797421818.9479132,
+    "ast_hash": "b1e15ce8af44c28bae1768a7d004536d",
     "semantic_hash": ""
   },
   "scripts/send-email.ps1": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "AGENT_RECOMMENDATIONS.md": {
-    "mtime": 1797420885.251814,
-    "seen": 1797421522.7688086,
-    "ast_hash": "1720ca6b1b2d2cd5850b8accdd617754",
+    "mtime": 1797421774.0035114,
+    "seen": 1797421818.9479249,
+    "ast_hash": "c1dd5add62fca3114b4c9775eef24a47",
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "PROJECT_STATE.md": {
-    "mtime": 1797421521.256307,
-    "seen": 1797421522.768813,
-    "ast_hash": "a5eb5b5e0b4fc88c82c77cb200c150f8",
+    "mtime": 1797421817.1366549,
+    "seen": 1797421818.9479287,
+    "ast_hash": "a5eb601611e34ea8f444c5f13d1b9f61",
     "semantic_hash": ""
   },
   "README.md": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "SKILL.md": {
-    "mtime": 1797417473.7558484,
-    "seen": 1797417570.2960508,
-    "ast_hash": "9d8128b7e269b087b264cd716adec98e",
+    "mtime": 1797421774.0320816,
+    "seen": 1797421818.9479325,
+    "ast_hash": "08c94e016aba83584791d28341a1e901",
     "semantic_hash": ""
   },
   "SKILL_REVIEW.md": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "docs/APPLIED_RECOMMENDATIONS.md": {
-    "mtime": 1795293520.1958501,
-    "seen": 1795293635.1985772,
-    "ast_hash": "b4dae0860f63b9c6b519e51bf8c2a66f",
+    "mtime": 1797421773.982857,
+    "seen": 1797421818.9479365,
+    "ast_hash": "4bfa107657305d1e7c1905d8dce4df27",
     "semantic_hash": ""
   },
   "docs/ERRORS_AND_FAILURES.md": {
@@ -156,15 +156,15 @@
     "semantic_hash": ""
   },
   "scripts/guardian.ps1": {
-    "mtime": 1797417473.7444515,
-    "seen": 1797417570.296016,
-    "ast_hash": "f7ff886439ad993f9c35be10314d5e2f",
+    "mtime": 1797421774.0180755,
+    "seen": 1797421818.9478953,
+    "ast_hash": "bed10cf5344e848e59318d9fa264fc5a",
     "semantic_hash": ""
   },
   "tests/test_guardian.py": {
-    "mtime": 1797417521.8532658,
-    "seen": 1797417570.2960413,
-    "ast_hash": "3be2bfc39570c499f7166209b7b1ecca",
+    "mtime": 1797421708.5734532,
+    "seen": 1797421818.947923,
+    "ast_hash": "e8e8235672d87d274307ac6f8e45e82d",
     "semantic_hash": ""
   },
   "scripts/audit-harness.ps1": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "scripts/probe-skill.ps1": {
-    "mtime": 1795372689.2443395,
-    "seen": 1795603793.2502785,
-    "ast_hash": "c59630b45cd176fe124e2208d7d1fd10",
+    "mtime": 1797421561.1389475,
+    "seen": 1797421818.947905,
+    "ast_hash": "951d35b6de76dc23fdf586ae37154d8d",
     "semantic_hash": ""
   },
   "scripts/session-guard.ps1": {

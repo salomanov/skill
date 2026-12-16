@@ -39,3 +39,14 @@
 - **Симптом**: Рекомендация по скрипту службы `/opt/etc/init.d/S99usque` ошибочно поступила в ядро Project Guardian (`Skill`) из-за неселективного флага `-ToSkill` и дефолта в `add-recommendation.ps1`.
 - **Внедрение**: Перенаправлена в предметный скилл `router-ops` (`E:\Projects\Router_Workspace\skills\router-ops\AGENT_RECOMMENDATIONS.md`). В `Project Guardian` (v2.0.1) внедрена селективная маршрутизация (`-Skill <Name>`) и запрет слепого сброса при отсутствии адресата.
 - **Верификация**: Задача зафиксирована в `router-ops`, в `Skill` файл `AGENT_RECOMMENDATIONS.md` очищен, Security Gate пройден.
+
+---
+
+## [2026-12-16] Проверка битых `file:///`-ссылок и устаревших глобальных путей в `probe-skill.ps1` / `security-gate.ps1` / `install-skill.ps1`
+- **Источник**: `E:\Projects\Router_Workspace` (16.12.2026, аудит проектного скилла `.agents/skills/router-ops/`).
+- **Симптом**: После переноса скилла `router-ops` из `~/.gemini/config/skills/router-ops/` в проектный `.agents/skills/router-ops/` команды `guardian.ps1 probe` и `guardian.ps1 gate` возвращали `PASSED`, несмотря на 61 битую/устаревшую ссылку на удалённый глобальный путь.
+- **Внедрение** (`v2.5.1`):
+  1. В `scripts/probe-skill.ps1` добавлен поиск в `.agents/skills/<SkillName>`, валидация `file:///`-ссылок в `SKILL.md` и `references/*.md` (нормализация URI, `#`-якоря, `%20`, `Test-Path -LiteralPath`) и детекция устаревших глобальных путей `.gemini/config/skills/<skill-name>`.
+  2. В `scripts/security-gate.ps1` внедрены правила `SKL-001` (битые `file://`-ссылки в доках скилла) и `SKL-002` (устаревшие глобальные пути внутри `.agents/skills/<name>/`) с поддержкой строгого `.security-gate-allow`.
+  3. В `scripts/install-skill.ps1` добавлен флаг `-Migrate` и автопереписывание внутренних глобальных путей/URI на `.agents/skills/<name>` до Probe Gate с сохранением UTF-8 BOM.
+- **Верификация**: `guardian.ps1 probe -SkillPath "e:\Projects\Router_Workspace\.agents\skills\router-ops"` (`PASSED`), `guardian.ps1 test` (`42/42 PASSED`), `guardian.ps1 gate` (`PASSED`), `guardian.ps1 harness` (`PASSED`).
